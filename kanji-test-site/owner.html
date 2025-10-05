@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>オーナーページ</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>📝 漢字テスト管理ページ</h1>
+
+    <div class="card">
+      <input id="sentence" placeholder="文（例：私は( )を食べます）">
+      <input id="answer" placeholder="正解（例：魚）">
+      <select id="type">
+        <option value="kanji_to_hiragana">漢字→ひらがな</option>
+        <option value="hiragana_to_kanji">ひらがな→漢字</option>
+      </select>
+      <input id="chapter" placeholder="チャプター（例：第1章）">
+      <button id="addBtn">追加</button>
+    </div>
+
+    <h2>📚 登録された問題</h2>
+    <div id="questionList" class="list"></div>
+  </div>
+
+  <script>
+    const addBtn = document.getElementById("addBtn");
+    const list = document.getElementById("questionList");
+
+    function loadQuestions() {
+      const data = JSON.parse(localStorage.getItem("kanji_questions") || "[]");
+      list.innerHTML = "";
+      data.forEach((q, i) => {
+        list.innerHTML += `<p>${i + 1}. [${q.chapter}] ${q.sentence} (${q.type}) → ${q.answer}</p>`;
+      });
+    }
+
+    addBtn.addEventListener("click", () => {
+      const s = sentence.value.trim();
+      const a = answer.value.trim();
+      const t = type.value;
+      const c = chapter.value.trim();
+      if (!s || !a || !c) return alert("すべての項目を入力してください！");
+      const data = JSON.parse(localStorage.getItem("kanji_questions") || "[]");
+      data.push({ sentence: s, answer: a, type: t, chapter: c });
+      localStorage.setItem("kanji_questions", JSON.stringify(data));
+      loadQuestions();
+      sentence.value = answer.value = chapter.value = "";
+    });
+
+    loadQuestions();
+  </script>
+</body>
+</html>

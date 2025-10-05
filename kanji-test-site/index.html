@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>漢字テスト</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1> 漢字テストページ </h1>
+
+    <div class="card">
+      <label>チャプターを選択：</label>
+      <select id="chapterSelect"></select>
+      <button id="startBtn">テスト開始</button>
+    </div>
+
+    <div id="quizArea" class="card" style="display:none;">
+      <p id="question" class="question"></p>
+      <input id="answerInput" placeholder="答えを入力">
+      <button id="submitBtn">送信</button>
+      <button id="nextBtn" style="display:none;">次へ</button>
+      <p id="result"></p>
+    </div>
+
+    <div id="finalArea" class="card" style="display:none;">
+      <h2>テスト終了！</h2>
+      <p id="finalScore"></p>
+      <table id="summaryTable">
+        <thead>
+          <tr><th>文</th><th>あなたの答え</th><th>正解</th><th>結果</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const chapterSelect = document.getElementById("chapterSelect");
+    const startBtn = document.getElementById("startBtn");
+    const quizArea = document.getElementById("quizArea");
+    const questionEl = document.getElementById("question");
+    const answerInput = document.getElementById("answerInput");
+    const submitBtn = document.getElementById("submitBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const result = document.getElementById("result");
+    const finalArea = document.getElementById("finalArea");
+    const finalScore = document.getElementById("finalScore");
+    const summaryBody = document.querySelector("#summaryTable tbody");
+
+    let currentQuestions = [];
+    let currentIndex = 0;
+    let correctCount = 0;
+    let userAnswers = [];
+
+    // Load saved data from localStorage
+    const data = JSON.parse(localStorage.getItem("kanji_questions") || "[]");
+    const chapters = [...new Set(data.map(q => q.chapter))];
+    chapters.forEach(ch => {
+      const opt = document.createElement("option");
+      opt.value = ch;
+      opt.textContent = ch;
+      chapterSelect.appendChild(opt);
+    });
+
+    startBtn.addEventListener("click", () => {
+      const selected = chapterSelect.value;
+      if (!selected) return alert("チャプターを選んでください！");
+      currentQuestions = data.filter(q => q.chapter === selected);
+      if (currentQuestions.length === 0) return alert("このチャプターには問題がありません。");
+
+      // Reset state
+      currentIndex = 0;
+      correctCount = 0;
+      userAnswers = [];
+      finalArea.style.display = "none";
+      quizArea.style.display = "block";
+
+      showQuestion();
+    });
+
+    function showQuestion() {
+      if (currentIndex >= currentQuestions.length) {
+        showFinalResult();
+        return;
+      }
+      const q = currentQuestions[currentIndex];
+      document.getElementById("progress")?.remove();
+const progress = document.createElement("p");
+progress.id = "progress";
+progress.textContent = `問題 ${currentIndex + 1} / ${currentQuestions.length}`;
+quizArea.prepend(progress);
+      questionEl.textContent = q.sentence;
+      answerInput.value = "";
+      result.textContent = "";
+      submitBtn.style.display = "inline-block";
+      nextBtn.style.display = "none";
+    }
+
+    submitBtn.addEventListener("click", () => {
+      const q = currentQuestions[currentIndex];
+      const userAns = answerInput.value.trim();
+      if (!userAns) return alert("答えを入力してください！");
+      let isCorrect = userAns === q.answer;
+      userAnswers.push({ sentence: q.sentence, user: userAns, correct: q.answer, result: isCorrect });
+
+      if (isCorrect) {
+        result.textContent = "✅ 正解！";
+        result.style.color = "#4CAF50";
+        correctCount++;
+      } else {
+        result.textContent = `❌ 不正解。正解は「${q.answer}」`;
+        result.style.color = "#e53935";
+      }
+
+      submitBtn.style.display = "none";
+      nextBtn.style.display = "inline-block";
+    });
+
+    nextBtn.addEventListener("click", () => {
+      currentIndex++;
+      showQuestion();
+    });
+
+    function showFinalResult() {
+      quizArea.style.display = "none";
+      finalArea.style.display = "block";
+      finalScore.textContent = `🌟 正解数: ${correctCount} / ${currentQuestions.length}`;
+
+      summaryBody.innerHTML = "";
+      userAnswers.forEach(a => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${a.sentence}</td>
+          <td>${a.user}</td>
+          <td>${a.correct}</td>
+          <td>${a.result ? "⭕" : "❌"}</td>
+        `;
+        summaryBody.appendChild(tr);
+      });
+    }
+  </script>
+</body>
+</html>
